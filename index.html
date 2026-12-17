@@ -7,7 +7,7 @@
 <meta name="claude:search" content="개인 대출을 한곳에 모아 보는 도구입니다. 대출마다 남은 잔액, 매달 원금, 금리, 납부일을 적으면 매달 바뀌는 원금+이자 금액을 계산해 이번 달 달력과 다가오는 출금 일정, 이번 달 총액과 남은 잔액을 보여 주고 출금일이 지나면 잔액을 줄이고, 공휴일·주말 출금일 조정, 이번 주 출금 예정, 완납 그래프, 남은 이자, 중도상환 계산기, 월별 기록을 제공합니다. 아이폰 설정·캘린더 앱처럼 회색 바탕에 둥근 흰 카드, 파란 강조색을 쓴 가계부, 납부 캘린더 같은 화면입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#efe9e0,#12100d);--ink:light-dark(#1d1712,#f3ede4);--card:light-dark(#faf7f1,#1d1a16);--tile:light-dark(#f0e9de,#29241e);--line:light-dark(#e4dccf,#353029);--mute:light-dark(#8a8178,#a39a8f);--blue:light-dark(#1a7fe0,#5aa9f5);--red:light-dark(#e5383b,#ff6b6b);--ok:light-dark(#1f8a5b,#4cc58e);--or:light-dark(#f28c28,#ffa64d);--dark:light-dark(#241c17,#f3ede4);--onDark:light-dark(#fff,#1d1712);--fill:light-dark(#e7dfd2,#332d26);--hot:var(--blue);--hotsoft:light-dark(#1a7fe01a,#5aa9f533)}
+:root{color-scheme:light dark;--bg:light-dark(#eef0f8,#121320);--ink:light-dark(#1f2340,#eef0fb);--card:light-dark(#ffffff,#1b1d2e);--tile:light-dark(#f6f7fb,#25283c);--line:light-dark(#eceef5,#2e3148);--mute:light-dark(#9097ad,#9aa0bb);--blue:light-dark(#4b45a8,#9b95ff);--red:light-dark(#f0506e,#ff7a92);--ok:light-dark(#22a06b,#4cd39a);--or:light-dark(#ff7a1a,#ff9548);--dark:light-dark(#4b45a8,#9b95ff);--onDark:#fff;--fill:light-dark(#eceef5,#2e3148);--hot:var(--blue);--hotsoft:light-dark(#4b45a81a,#9b95ff2e);--orsoft:light-dark(#ff7a1a1f,#ff954833);--sh:0 8px 28px light-dark(#2a2f6a10,#0006)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
@@ -161,6 +161,77 @@ nav.tabs a.on{background:var(--dark);color:var(--onDark)}
 .toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--dark);color:var(--onDark);padding:8px 8px 8px 16px;border-radius:14px;display:none;gap:8px;align-items:center;z-index:9;max-width:calc(100% - 32px);font-size:15px}
 .toast.show{display:flex}
 .toast button{min-height:36px;color:var(--or)}
+
+.card{border:0;box-shadow:var(--sh);border-radius:20px}
+.round{box-shadow:var(--sh)}
+h1{font-size:clamp(26px,6vw,30px)}
+.dstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;margin-bottom:16px}
+.dst{background:var(--card);border-radius:18px;box-shadow:var(--sh);padding:16px 18px;display:grid;gap:10px}
+.dst .top{display:flex;gap:12px;align-items:center}
+.dst .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.dst .ic svg{width:20px;height:20px}
+.dst .k{font-size:13px;color:var(--mute)}
+.dst .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.2}
+.dst .pb{height:6px;border-radius:3px;background:var(--fill);overflow:hidden}.dst .pb i{display:block;height:100%;border-radius:3px}
+.dst .ft{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.dst .ft b{color:var(--ink)}
+.c1 .ic,.c1 .pb i{background:var(--blue)}.c2 .ic,.c2 .pb i{background:var(--or)}.c3 .ic,.c3 .pb i{background:var(--ok)}
+.dmid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
+.dmid .card{margin:0}
+.side3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.side3 div{background:var(--tile);border-radius:14px;padding:12px 14px;display:grid;gap:2px}
+.side3 .small{color:var(--mute)}.side3 b{font-size:16px;font-variant-numeric:tabular-nums}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.mcal .w{font-size:11px;color:var(--mute);text-align:center;font-weight:600;padding-bottom:4px}
+.mcal button{min-height:52px;padding:4px 0;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font-size:14px;color:var(--ink);background:transparent;font-weight:600}
+.mcal button.p{background:var(--orsoft)}.mcal button.p .a{color:var(--or)}
+.mcal button.p.dn{background:var(--tile)}.mcal button.p.dn .a{color:var(--mute);text-decoration:line-through}
+.mcal button.t{outline:2px solid var(--blue);outline-offset:-2px}
+.mcal button .a{font-size:11px;font-weight:800;line-height:1}
+.mcal .x{min-height:52px}.mcal .su{color:var(--red)}
+.donut{position:relative;width:96px;height:96px;flex:none}.donut svg{width:100%;height:100%;transform:rotate(-90deg)}
+.donut span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:18px}
+.ring{display:none}
+.cal .d.pay .n{background:var(--orsoft);color:var(--or)}
+.cal .d .amt{color:var(--or)}
+.dh span{color:var(--or)}
+nav.tabs a.on{background:var(--blue)}
+.up li.first .dday{background:var(--blue)}
+.loan .bar i,.yr .yb i{background:var(--blue)}
+.progress i{background:var(--or)}
+@media(min-width:900px){
+ body{padding-bottom:24px;padding-left:232px}
+ .wrap{max-width:1080px}
+ nav.tabs{top:0;bottom:0;right:auto;width:232px;padding:20px 14px;background:var(--card);box-shadow:var(--sh)}
+ nav.tabs div{display:flex;flex-direction:column;gap:4px;background:transparent;border:0;box-shadow:none;padding:0;max-width:none}
+ nav.tabs div::before{content:"내 대출 한눈에";font-weight:800;font-size:18px;padding:6px 12px 18px;color:var(--ink)}
+ nav.tabs a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px}
+ nav.tabs a svg{width:20px;height:20px}
+ nav.tabs a.on{background:var(--orsoft);color:var(--or)}
+ .toast{bottom:24px;left:calc(50% + 116px)}
+ #t-home.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
+ #t-home>.dstats,#t-home>.dmid{grid-column:1/-1}
+ .dmid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+ .side3{grid-template-columns:1fr}
+ .side3 div{padding:16px}
+}
+
+.menub{display:none}
+.scrim{display:none}
+@media(max-width:899px){
+ body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ .menub{display:grid;width:48px;height:48px}
+ header.wrap{justify-content:flex-start}
+ nav.tabs{top:0;bottom:0;right:auto;width:min(78vw,280px);padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px;background:var(--card);box-shadow:var(--sh);transform:translateX(-105%);transition:transform .25s ease;z-index:20}
+ nav.tabs.open{transform:none}
+ nav.tabs div{display:flex;flex-direction:column;gap:4px;background:transparent;border:0;box-shadow:none;padding:0;max-width:none}
+ nav.tabs div::before{content:"내 대출 한눈에";font-weight:800;font-size:19px;padding:6px 14px 18px;color:var(--ink)}
+ nav.tabs a{flex-direction:row;justify-content:flex-start;gap:14px;min-height:52px;padding:0 16px;border-radius:14px;font-size:16px}
+ nav.tabs a svg{width:22px;height:22px}
+ nav.tabs a.on{background:var(--orsoft);color:var(--or)}
+ .scrim{position:fixed;inset:0;background:#0f122a66;z-index:19}
+ .scrim.on{display:block}
+ .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display:none}
 </style>
@@ -190,7 +261,8 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
 </div></div>
 <div class="band">
   <header class="wrap">
-    <div>
+    <button class="round menub" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sideNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div style="flex:1">
       <h1>내 대출 한눈에</h1>
       <p class="mute" id="where">저장된 대출을 불러오는 중이에요</p>
     </div>
@@ -199,6 +271,11 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
 
   <main class="wrap">
   <section class="tab on" id="t-home" data-tab="home">
+    <div class="dstats" id="dStats"></div>
+    <div class="dmid">
+      <div class="card"><div class="sec" style="margin-bottom:6px"><h2 id="mcT">이번 달 출금 달력</h2><a href="#calendar" class="small" style="color:var(--blue);font-weight:600;text-decoration:none">크게 보기 ›</a></div><div class="mcal" id="mcal"></div></div>
+      <div class="card"><h2 style="margin-bottom:12px">요약</h2><div class="side3" id="side3"></div></div>
+    </div>
     <div class="card">
       <div class="hero">
         <div>
@@ -206,7 +283,7 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
           <h3 class="num" id="fMonth">0원</h3>
           <div class="mute small" id="fMonthSub"></div>
         </div>
-        <div class="ring" id="ring"><i></i></div>
+        <div class="ring" id="ring"><i></i></div><div class="donut" id="donut"></div>
       </div>
       <div class="progress"><i id="mBar"></i></div>
       <div class="status"><span class="dot d-or" id="nDot"></span><div style="flex:1"><b id="fNextSub">다음 출금</b><span class="small mute" id="fNextHint">출금일이 지나면 잔액과 이번 달 남은 금액에서 자동으로 빠져요</span></div><span class="num" style="font-weight:800" id="fNext">–</span></div>
@@ -363,7 +440,8 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
   </main>
 </div>
 
-<nav class="tabs" aria-label="메뉴"><div>
+<div class="scrim" id="scrim"></div>
+<nav class="tabs" id="sideNav" aria-label="메뉴"><div>
   <a href="#home" data-go="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>홈</a>
   <a href="#calendar" data-go="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>달력</a>
   <a href="#schedule" data-go="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>일정</a>
@@ -512,8 +590,46 @@ function render(){
     ['대출 개수',loans.length+'개']
   ].map(([k,v])=>`<div><span class="small">${k}</span><span class="num">${v}</span></div>`).join('');
   $('bk').value=JSON.stringify(loans,null,1);
-  renderMore(t);
+  renderMore(t);renderDash(all,S,t,y,m);
 }
+
+function renderDash(all,S,t,y,m){
+  const inM=(x,yy,mm)=>x.a.getFullYear()===yy&&x.a.getMonth()===mm;
+  const thisM=all.filter(x=>inM(x,y,m));const tot=thisM.reduce((a,x)=>a+x.amt,0);const paid=thisM.filter(x=>x.d<=t).reduce((a,x)=>a+x.amt,0);
+  const pc=tot?Math.round(paid/tot*100):0;
+  const bal=S.reduce((a,{l,s})=>a+curBal(l,s),0);
+  const prinOn=loans.filter(l=>isAuto(l)&&num(l.principal)&&!(parseD(l.pStart)>t)).length;
+  const yEnd=new Date(y+1,m,t.getDate());const yr=all.filter(x=>x.d>t&&x.a<=yEnd);const yTot=yr.reduce((a,x)=>a+x.amt,0),yInt=yr.reduce((a,x)=>a+x.it,0);
+  const ic={c1:'<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 8h18z"/>',c2:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',c3:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
+  const card=(c,k,v,w,l,r)=>`<div class="dst ${c}"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[c]}</svg></span><div><div class="k">${k}</div><div class="v">${v}</div></div></div><div class="pb"><i style="width:${Math.max(0,Math.min(100,w)).toFixed(1)}%"></i></div><div class="ft"><span>${l}</span><b>${r}</b></div></div>`;
+  $('dStats').innerHTML=!loans.length?'':card('c1','남은 대출 잔액',won(bal),loans.length?prinOn/loans.length*100:0,'원금 갚는 대출',prinOn+' / '+loans.length+'개')
+    +card('c2',(m+1)+'월에 낼 돈',won(tot),pc,'낸 돈 '+won(paid),pc+'%')
+    +card('c3','앞으로 1년 이자',won(yInt),yTot?yInt/yTot*100:0,'1년 낼 돈 '+man(yTot)+'원 중',(yTot?Math.round(yInt/yTot*100):0)+'%');
+  // donut in hero
+  const C=2*Math.PI*40;
+  $('donut').innerHTML=`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--fill)" stroke-width="12"/><circle cx="50" cy="50" r="40" fill="none" stroke="var(--or)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*pc/100).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${pc}%</span>`;
+  $('donut').setAttribute('aria-label','이번 달 '+pc+'% 냈어요');
+  // mini calendar (this month)
+  $('mcT').textContent=(m+1)+'월 출금 달력';
+  const by={};thisM.forEach(x=>(by[x.a.getDate()]=by[x.a.getDate()]||[]).push(x));
+  const f=new Date(y,m,1).getDay(),L=new Date(y,m+1,0).getDate();
+  let h=['일','월','화','수','목','금','토'].map(w=>`<div class="w">${w}</div>`).join('')+'<div class="x"></div>'.repeat(f);
+  for(let d=1;d<=L;d++){const xs=by[d]||[];const sum=xs.reduce((a,x)=>a+x.amt,0);const dn=xs.length&&xs.every(x=>x.d<=t);
+    h+=`<button type="button" data-mday="${d}" class="${xs.length?'p':''}${dn?' dn':''}${d===t.getDate()?' t':''}${(f+d-1)%7===0?' su':''}" aria-label="${m+1}월 ${d}일${xs.length?' 출금 '+won(sum):''}">${d}${xs.length?`<span class="a">${man(sum)}</span>`:''}</button>`}
+  $('mcal').innerHTML=h;
+  // side summary
+  const nm=new Date(y,m+1,1);const nTot=all.filter(x=>inM(x,nm.getFullYear(),nm.getMonth())).reduce((a,x)=>a+x.amt,0);
+  $('side3').innerHTML=loans.length?[[(nm.getMonth()+1)+'월 예상',won(nTot)],['앞으로 1년',won(yTot)],['한 달 평균',won(yTot/12)]].map(([k,v])=>`<div><span class="small">${k}</span><b>${v}</b></div>`).join(''):'<p class="mute small">대출을 넣으면 보여요</p>';
+}
+
+const setMenu=o=>{$('sideNav').classList.toggle('open',o);$('scrim').classList.toggle('on',o);$('menuBtn').setAttribute('aria-expanded',o)};
+$('menuBtn').addEventListener('click',()=>setMenu(!$('sideNav').classList.contains('open')));
+$('scrim').addEventListener('click',()=>setMenu(false));
+$('sideNav').addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
+addEventListener('hashchange',()=>setMenu(false));
+addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mday]');if(!b)return;const t=today();view=new Date(t.getFullYear(),t.getMonth(),1);sel=+b.dataset.mday;render();location.hash='#calendar'});
+
 
 // ---- extra views: week card, changes, plan (payoff, interest, prepay), history, actual amounts
 const FAR=new Date(2045,0,1);
