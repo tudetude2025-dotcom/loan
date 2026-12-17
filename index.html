@@ -203,7 +203,6 @@ nav.tabs a.on{background:var(--blue)}
  .wrap{max-width:1080px}
  nav.tabs{top:0;bottom:0;right:auto;width:232px;padding:20px 14px;background:var(--card);box-shadow:var(--sh)}
  nav.tabs div{display:flex;flex-direction:column;gap:4px;background:transparent;border:0;box-shadow:none;padding:0;max-width:none}
- nav.tabs div::before{content:"내 대출 한눈에";font-weight:800;font-size:18px;padding:6px 12px 18px;color:var(--ink)}
  nav.tabs a{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 14px;border-radius:12px;font-size:15px}
  nav.tabs a svg{width:20px;height:20px}
  nav.tabs a.on{background:var(--orsoft);color:var(--or)}
@@ -216,6 +215,10 @@ nav.tabs a.on{background:var(--blue)}
 }
 
 .menub{display:none}
+.hlink{color:inherit;text-decoration:none}
+nav.tabs a.brand{display:none}
+@media(min-width:900px){nav.tabs a.brand{display:flex;font-weight:800;font-size:18px;color:var(--ink);min-height:40px;margin-bottom:12px;background:transparent}}
+@media(max-width:899px){nav.tabs a.brand{display:flex;font-weight:800;font-size:19px;color:var(--ink);min-height:44px;margin-bottom:12px;background:transparent}}
 .scrim{display:none}
 @media(max-width:899px){
  body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -224,7 +227,6 @@ nav.tabs a.on{background:var(--blue)}
  nav.tabs{top:0;bottom:0;right:auto;width:min(78vw,280px);padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px;background:var(--card);box-shadow:var(--sh);transform:translateX(-105%);transition:transform .25s ease;z-index:20}
  nav.tabs.open{transform:none}
  nav.tabs div{display:flex;flex-direction:column;gap:4px;background:transparent;border:0;box-shadow:none;padding:0;max-width:none}
- nav.tabs div::before{content:"내 대출 한눈에";font-weight:800;font-size:19px;padding:6px 14px 18px;color:var(--ink)}
  nav.tabs a{flex-direction:row;justify-content:flex-start;gap:14px;min-height:52px;padding:0 16px;border-radius:14px;font-size:16px}
  nav.tabs a svg{width:22px;height:22px}
  nav.tabs a.on{background:var(--orsoft);color:var(--or)}
@@ -263,7 +265,7 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
   <header class="wrap">
     <button class="round menub" id="menuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sideNav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div style="flex:1">
-      <h1>내 대출 한눈에</h1>
+      <h1><a href="#home" class="hlink">내 대출 한눈에</a></h1>
       <p class="mute" id="where">저장된 대출을 불러오는 중이에요</p>
     </div>
     <a class="round" id="openAdmin" href="#admin" aria-label="관리자 페이지"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></a>
@@ -442,6 +444,7 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display
 
 <div class="scrim" id="scrim"></div>
 <nav class="tabs" id="sideNav" aria-label="메뉴"><div>
+  <a href="#home" class="brand">내 대출 한눈에</a>
   <a href="#home" data-go="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>홈</a>
   <a href="#calendar" data-go="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>달력</a>
   <a href="#schedule" data-go="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>일정</a>
@@ -534,7 +537,7 @@ function render(){
   const bal=S.reduce((a,{l,s})=>a+curBal(l,s),0);
   $('fBal').textContent=won(bal);
   const prinPaid=all.filter(x=>x.d<=t).reduce((a,x)=>a+x.pr,0);
-  $('fBalSub').textContent=prinPaid?`기록한 뒤로 원금 ${won(prinPaid)} 갚았어요`:'출금될 때마다 원금만큼 줄어들어요';
+  $('fBalSub').textContent=(()=>{const fu=loans.flatMap(l=>sched(l,new Date(2045,0,1)).filter(x=>x.d>t));const T=fu.reduce((a,x)=>a+x.amt,0);return T?'이자까지 만기에 총 '+won(T):''})()||(prinPaid?`기록한 뒤로 원금 ${won(prinPaid)} 갚았어요`:'출금될 때마다 원금만큼 줄어들어요');
   const ups=all.filter(x=>x.d>t).sort((a,b)=>a.a-b.a);
   if(ups.length){const f=ups[0];$('fNext').textContent=dday(f.a);$('fNextSub').textContent='다음 출금 '+fmtD(f.a);$('fNextHint').textContent=f.l.name+' · '+won(f.amt)}else{$('fNext').textContent='–';$('fNextSub').textContent=loans.length?'남은 출금이 없어요':'대출을 추가하면 보여요';$('fNextHint').textContent=loans.length?'':'오른쪽 위 자물쇠(관리자 페이지)에서 대출을 넣어 주세요'}
 
@@ -598,11 +601,13 @@ function renderDash(all,S,t,y,m){
   const thisM=all.filter(x=>inM(x,y,m));const tot=thisM.reduce((a,x)=>a+x.amt,0);const paid=thisM.filter(x=>x.d<=t).reduce((a,x)=>a+x.amt,0);
   const pc=tot?Math.round(paid/tot*100):0;
   const bal=S.reduce((a,{l,s})=>a+curBal(l,s),0);
+  const fu=loans.flatMap(l=>sched(l,new Date(2045,0,1)).filter(x=>x.d>t));const allTot=fu.reduce((a,x)=>a+x.amt,0),allInt=fu.reduce((a,x)=>a+x.it,0);
+  const ends=loans.map(l=>parseD(l.end)).filter(Boolean);const lastE=ends.length?new Date(Math.max(...ends)):null;
   const prinOn=loans.filter(l=>isAuto(l)&&num(l.principal)&&!(parseD(l.pStart)>t)).length;
   const yEnd=new Date(y+1,m,t.getDate());const yr=all.filter(x=>x.d>t&&x.a<=yEnd);const yTot=yr.reduce((a,x)=>a+x.amt,0),yInt=yr.reduce((a,x)=>a+x.it,0);
   const ic={c1:'<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 8h18z"/>',c2:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',c3:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
   const card=(c,k,v,w,l,r)=>`<div class="dst ${c}"><div class="top"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[c]}</svg></span><div><div class="k">${k}</div><div class="v">${v}</div></div></div><div class="pb"><i style="width:${Math.max(0,Math.min(100,w)).toFixed(1)}%"></i></div><div class="ft"><span>${l}</span><b>${r}</b></div></div>`;
-  $('dStats').innerHTML=!loans.length?'':card('c1','남은 대출 잔액',won(bal),loans.length?prinOn/loans.length*100:0,'원금 갚는 대출',prinOn+' / '+loans.length+'개')
+  $('dStats').innerHTML=!loans.length?'':card('c1','남은 대출 잔액 (원금)',won(bal),allTot?bal/allTot*100:0,'이자 포함 만기까지','총 '+won(allTot))
     +card('c2',(m+1)+'월에 낼 돈',won(tot),pc,'낸 돈 '+won(paid),pc+'%')
     +card('c3','앞으로 1년 이자',won(yInt),yTot?yInt/yTot*100:0,'1년 낼 돈 '+man(yTot)+'원 중',(yTot?Math.round(yInt/yTot*100):0)+'%');
   // donut in hero
