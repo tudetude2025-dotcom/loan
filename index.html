@@ -59,6 +59,8 @@ p{margin:0}
 .cal button.d{font:inherit;font-size:12px;background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:5px 0 0;min-height:clamp(56px,11vw,74px);color:var(--ink);cursor:pointer}
 .cal button.d:active{opacity:.6}
 .cal .d.sel .n{box-shadow:0 0 0 2px var(--ink)}
+.calsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.calsum:empty{display:none}.calsum>div{background:var(--tile);border-radius:14px;padding:10px 12px;display:grid;gap:2px}.calsum .num{font-size:18px}
+.paidok{color:var(--ok);font-size:13px}.paidb{margin-top:6px}
 #dayInfo{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}.dh b{font-size:18px}.dh span{font-weight:700;color:var(--blue)}
 .up{list-style:none;margin:0;padding:0;display:grid;gap:8px}
@@ -160,6 +162,7 @@ nav.tabs a.on{background:var(--dark);color:var(--onDark)}
 .toast.show{display:flex}
 .toast button{min-height:36px;color:var(--or)}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act]{display:none}
 </style>
 </head>
 <body class="locked">
@@ -237,9 +240,10 @@ nav.tabs a.on{background:var(--dark);color:var(--onDark)}
         <h2 id="calT">달력</h2>
         <button id="nextM" aria-label="다음 달">›</button>
       </div>
+      <div class="calsum" id="calSum"></div>
       <div class="cal" id="cal"></div>
       <div id="dayInfo" aria-live="polite"></div>
-      <p class="note">날짜를 누르면 그날 나가는 대출이 아래에 보여요. 파란 날짜는 돈이 나갈 날, 줄 그어진 금액은 이미 빠져나간 거예요. 납부일이 주말이면 다음 월요일로 옮겨 표시해요(공휴일은 반영 안 됨). 금액은 원금에 잔액×금리로 계산한 이자를 더한 예상값이라 은행 금액과 몇 원 다를 수 있어요.</p>
+      <p class="note">날짜를 누르면 그날 나가는 대출이 아래에 보여요. 파란 날짜는 돈이 나갈 날, 줄 그어진 금액은 이미 낸 거예요. 날짜가 오기 전에 미리 냈으면 '✓ 미리 냈어요'를 눌러 체크하세요. 잔액에서 바로 빠지고 그 달 낸 돈에 들어가요. 납부일이 주말·공휴일이면 다음 영업일로 옮겨 표시해요. 금액은 원금에 잔액×금리로 계산한 이자를 더한 예상값이라 은행 금액과 몇 원 다를 수 있어요.</p>
     </div>
   </section>
 
@@ -408,7 +412,8 @@ const why=x=>{let d=x.n;const r=[];while(offDay(d)){const h=holName(d);r.push(h|
 const isAuto=l=>l.mode==='auto';
 
 // payment schedule up to `until`
-function sched(l,until){
+function sched(l,until){return sched0(l,until).map(x=>{const v=l.paid&&l.paid[iso(x.n)];const pd=v?parseD(v):null;x.pd=pd;x.d=pd&&pd<x.a?pd:x.a;return x})}
+function sched0(l,until){
   const out=[];const e=parseD(l.end);
   if(isAuto(l)){
     const a=parseD(l.asOf)||today();let bal=num(l.balance);const r=num(l.rate)/100,p=num(l.principal);
@@ -431,7 +436,7 @@ function sched(l,until){
   }
   return out;
 }
-const curBal=(l,S)=>{if(!isAuto(l))return num(l.balance);const t=today();let b=num(l.balance);for(const x of S)if(x.a<=t)b=x.bal;return b};
+const curBal=(l,S)=>{if(!isAuto(l))return num(l.balance);const t=today();let b=num(l.balance);for(const x of S)if(x.d<=t)b=x.bal;return b};
 
 function render(){
   const t=today();const y=t.getFullYear(),m=t.getMonth();
@@ -441,18 +446,18 @@ function render(){
   const all=S.flatMap(({l,s})=>s.map(x=>({...x,l})));
   const inMonth=(x,yy,mm)=>x.a.getFullYear()===yy&&x.a.getMonth()===mm;
   const thisM=all.filter(x=>inMonth(x,y,m));
-  const total=thisM.reduce((a,x)=>a+x.amt,0),left=thisM.filter(x=>x.a>t).reduce((a,x)=>a+x.amt,0);
+  const total=thisM.reduce((a,x)=>a+x.amt,0),left=thisM.filter(x=>x.d>t).reduce((a,x)=>a+x.amt,0);
   $('kMonth').textContent=(m+1)+'월에 나가는 돈 (전체)';
   $('fMonth').textContent=won(total);
-  $('fMonthSub').textContent=thisM.length?`${thisM.length}건 중 ${thisM.filter(x=>x.a<=t).length}건 나갔어요`:'';
+  $('fMonthSub').textContent=thisM.length?`${thisM.length}건 중 ${thisM.filter(x=>x.d<=t).length}건 나갔어요`:'';
   $('mBar').style.width=total?((total-left)/total*100).toFixed(1)+'%':'0';
   $('fLeft').textContent=won(left);$('fLeftSub').textContent=thisM.length?`이미 ${won(total-left)} 나감`:'';
   $('ring').classList.toggle('ok',thisM.length>0&&left===0);
   const bal=S.reduce((a,{l,s})=>a+curBal(l,s),0);
   $('fBal').textContent=won(bal);
-  const prinPaid=all.filter(x=>x.a<=t).reduce((a,x)=>a+x.pr,0);
+  const prinPaid=all.filter(x=>x.d<=t).reduce((a,x)=>a+x.pr,0);
   $('fBalSub').textContent=prinPaid?`기록한 뒤로 원금 ${won(prinPaid)} 갚았어요`:'출금될 때마다 원금만큼 줄어들어요';
-  const ups=all.filter(x=>x.a>t).sort((a,b)=>a.a-b.a);
+  const ups=all.filter(x=>x.d>t).sort((a,b)=>a.a-b.a);
   if(ups.length){const f=ups[0];$('fNext').textContent=dday(f.a);$('fNextSub').textContent='다음 출금 '+fmtD(f.a);$('fNextHint').textContent=f.l.name+' · '+won(f.amt)}else{$('fNext').textContent='–';$('fNextSub').textContent=loans.length?'남은 출금이 없어요':'대출을 추가하면 보여요';$('fNextHint').textContent=loans.length?'':'오른쪽 위 자물쇠(관리자 페이지)에서 대출을 넣어 주세요'}
 
   // calendar
@@ -462,25 +467,32 @@ function render(){
   const first=new Date(vy,vm,1).getDay(),L=lastDay(vy,vm);
   const byDay={};all.filter(x=>inMonth(x,vy,vm)).forEach(x=>(byDay[x.a.getDate()]=byDay[x.a.getDate()]||[]).push(x));
   let h=WD.map(w=>`<div class="dw">${w}</div>`).join('')+'<div class="d x"></div>'.repeat(first);
-  for(let d=1;d<=L;d++){const xs=byDay[d]||[];const wd=(first+d-1)%7;const dt=new Date(vy,vm,d);const isT=+dt===+t;const done=xs.length&&dt<=t;
+  for(let d=1;d<=L;d++){const xs=byDay[d]||[];const wd=(first+d-1)%7;const dt=new Date(vy,vm,d);const isT=+dt===+t;const done=xs.length&&xs.every(x=>x.d<=t);const early=xs.some(x=>x.pd&&x.pd<x.a&&x.a>t);
     const sum=xs.reduce((a,x)=>a+x.amt,0);
-    h+=`<button type="button" class="d${xs.length?' pay':''}${done?' done':''}${isT?' today':''}${sel===d?' sel':''}${wd===0?' sun':wd===6?' sat':''}" data-day="${d}" aria-label="${vm+1}월 ${d}일${xs.length?' 출금 '+xs.length+'건':''}"><span class="n">${d}</span>${xs.length?`<span class="amt">${esc(man(sum))}</span><span class="who">${xs.length>1?xs.length+'건':'1건'}</span>`:''}</button>`}
+    h+=`<button type="button" class="d${xs.length?' pay':''}${done?' done':''}${isT?' today':''}${sel===d?' sel':''}${wd===0?' sun':wd===6?' sat':''}" data-day="${d}" aria-label="${vm+1}월 ${d}일${xs.length?' 출금 '+xs.length+'건':''}"><span class="n">${d}</span>${xs.length?`<span class="amt">${esc(man(sum))}</span><span class="who">${early&&done?'✓ 미리 냄':done?'✓ 냄':xs.length>1?xs.length+'건':'1건'}</span>`:''}</button>`}
   $('cal').innerHTML=h;
-  {const dt=new Date(vy,vm,sel);const xs=byDay[sel]||[];const sum=xs.reduce((a,x)=>a+x.amt,0);const past=dt<=t;
-   $('dayInfo').innerHTML=`<div class="dh"><b>${vm+1}월 ${sel}일 (${WD[dt.getDay()]})</b><span>${xs.length?(past?'출금 완료 · ':'출금 예정 · ')+won(sum):'나가는 돈 없음'}</span></div>`+(xs.length?'<ul class="up">'+xs.map(x=>`<li class="${past?'past':''}"><div class="dday">${past?'완료':dday(x.a)}</div><div><div class="t">${esc(x.l.name)}</div><div class="s">${x.l.acct?'계좌 '+esc(x.l.acct)+' · ':''}${x.l.payAcct?'출금통장 '+esc(x.l.payAcct)+'<br>':''}${x.pr?`원금 ${won(x.pr)} + 이자 ${won(x.it)}`:x.it?'이자만 납부':'고정 금액'}${+x.a!==+x.n?' · 원래 '+(x.n.getMonth()+1)+'/'+x.n.getDate()+'('+why(x)+')':''}${x.bal!=null&&x.pr?' · 내고 나면 잔액 '+won(x.bal):''}${x.act?' · 실제 '+won(x.amt)+' (예상 '+won(x.est)+(x.amt-x.est?', '+(x.amt>x.est?'+':'')+won(x.amt-x.est):'')+')':''}${past?`<br><span class="actbox"><button class="link" data-act="${esc(x.l.id)}|${iso(x.n)}">${x.act?'실제 금액 고치기':'실제로 빠진 금액 적기'}</button></span>`:''}</div></div><span class="a">${won(x.amt)}</span></li>`).join('')+'</ul>':'<p class="mute small">이 날은 빠져나가는 대출이 없어요. 파란 날짜를 눌러 보세요.</p>')}
+  {const dt=new Date(vy,vm,sel);const xs=byDay[sel]||[];const sum=xs.reduce((a,x)=>a+x.amt,0);const paidS=xs.filter(x=>x.d<=t).reduce((a,x)=>a+x.amt,0);
+   const head=!xs.length?'나가는 돈 없음':paidS===sum?'다 냈어요 · '+won(sum):paidS?'낸 돈 '+won(paidS)+' · 남은 '+won(sum-paidS):'출금 예정 · '+won(sum);
+   $('dayInfo').innerHTML=`<div class="dh"><b>${vm+1}월 ${sel}일 (${WD[dt.getDay()]})</b><span>${head}</span></div>`+(xs.length?'<ul class="up">'+xs.map(x=>{const done=x.d<=t,early=x.pd&&x.pd<x.a,k=esc(x.l.id)+'|'+iso(x.n);
+     const st=early?'미리 냄':done?'완료':dday(x.a);
+     const paidLine=early?`<br><b class="paidok">✓ ${x.pd.getMonth()+1}/${x.pd.getDate()}에 미리 냈어요 · ${won(x.amt)}</b>`:done?`<br><b class="paidok">✓ ${won(x.amt)} 냈어요</b>`:'';
+     const btns=early?`<button class="link" data-act="${k}">낸 금액 고치기</button><button class="link mute" data-unpaid="${k}">미리 냄 취소</button>`:done?`<button class="link" data-act="${k}">${x.act?'낸 금액 고치기':'실제로 빠진 금액 적기'}</button>`:`<button class="sm paidb" data-paid="${k}">✓ 미리 냈어요</button>`;
+     return `<li class="${done?'past':''}"><div class="dday">${st}</div><div><div class="t">${esc(x.l.name)}</div><div class="s">${x.l.acct?'계좌 '+esc(x.l.acct)+' · ':''}${x.l.payAcct?'출금통장 '+esc(x.l.payAcct)+'<br>':''}${x.pr?`원금 ${won(x.pr)} + 이자 ${won(x.it)}`:x.it?'이자만 납부':'고정 금액'}${+x.a!==+x.n?' · 원래 '+(x.n.getMonth()+1)+'/'+x.n.getDate()+'('+why(x)+')':''}${x.bal!=null&&x.pr?' · 내고 나면 잔액 '+won(x.bal):''}${x.act?' · 예상 '+won(x.est)+(x.amt-x.est?' ('+(x.amt>x.est?'+':'')+won(x.amt-x.est)+')':''):''}${paidLine}<br><span class="actbox">${btns}</span></div></div><span class="a">${won(x.amt)}</span></li>`}).join('')+'</ul>':'<p class="mute small">이 날은 빠져나가는 대출이 없어요. 파란 날짜를 눌러 보세요.</p>')}
+  {const mx=all.filter(x=>inMonth(x,vy,vm));const tot=mx.reduce((a,x)=>a+x.amt,0),pd=mx.filter(x=>x.d<=t),ps=pd.reduce((a,x)=>a+x.amt,0),er=mx.filter(x=>x.pd&&x.pd<x.a&&x.a>t).length;
+   $('calSum').innerHTML=mx.length?`<div><span class="small">${vm+1}월에 낸 돈</span><b class="num">${won(ps)}</b><span class="small mute">${mx.length}건 중 ${pd.length}건${er?' · 미리 냄 '+er+'건':''}</span></div><div><span class="small">아직 낼 돈</span><b class="num">${won(tot-ps)}</b><span class="small mute">전체 ${won(tot)}</span></div>`:'';}
   const mt=all.filter(x=>inMonth(x,vy,vm)).reduce((a,x)=>a+x.amt,0);
   if(!(vy===y&&vm===m))$('calT').textContent+=mt?' · '+won(mt):'';
 
   // upcoming
-  const recent=all.filter(x=>x.a<=t&&(t-x.a)<864e5*7).sort((a,b)=>b.a-a.a).slice(0,2).reverse();
+  const recent=all.filter(x=>x.a<=t&&x.d<=t&&(t-x.a)<864e5*7).sort((a,b)=>b.a-a.a).slice(0,2).reverse();
   const shown=[...recent,...ups.slice(0,8)];
-  $('up').innerHTML=shown.length?shown.map((x,i)=>{const past=x.a<=t;const fm=!past&&x===ups[0];const moved=+x.a!==+x.n;
+  $('up').innerHTML=shown.length?shown.map((x,i)=>{const past=x.d<=t;const fm=!past&&x===ups[0];const moved=+x.a!==+x.n;
     return `<li class="${fm?'first':''}${past?' past':''}"><div class="dday">${past?(+x.a===+t?'오늘':'완료'):dday(x.a)}</div><div><div class="t">${esc(x.l.name)}</div><div class="s">${fmtD(x.a)}${moved?' ('+why(x)+')':''}${x.pr||x.it?` · 원금 ${man(x.pr)} + 이자 ${man(x.it)}`:''}</div></div><span class="a">${won(x.amt)}</span></li>`}).join('')
     :'<li style="display:block" class="mute">아직 등록된 대출이 없어요.</li>';
 
   // list
   const bals=S.map(({l,s})=>curBal(l,s));const maxB=Math.max(1,...bals);
-  const rows=S.map(({l,s},i)=>({l,s,b:bals[i],nx:s.find(x=>x.a>t)})).sort((a,b)=>a.l.day-b.l.day);
+  const rows=S.map(({l,s},i)=>({l,s,b:bals[i],nx:s.find(x=>x.d>t)})).sort((a,b)=>a.l.day-b.l.day);
   const listHTML=adm=>rows.length?rows.map(({l,s,b,nx})=>{const e=parseD(l.end);const over=e&&e<t;
     const leftN=e&&!over?(()=>{let c=0;for(let k=0;k<600;k++){const d=shift(nominal(l,y,m+k));if(nominal(l,y,m+k)>e&&ym(nominal(l,y,m+k))!==ym(e))break;if(d>t)c++}return c})():0;
     const meta=[l.acct&&'대출계좌 '+esc(l.acct),l.payAcct&&'출금통장 '+esc(l.payAcct),l.bank&&esc(l.bank),'매월 '+l.day+'일',isAuto(l)?(l.pStart&&parseD(l.pStart)>t?'지금은 이자만 · '+esc(l.pStart.slice(0,7).replace('-','년 '))+'월부터 원금 '+won(l.principal)+'씩':num(l.principal)?'원금 '+won(l.principal)+'씩':'이자만 납부'):'',num(l.rate)?'연 '+esc(l.rate)+'%':'',l.end?'만기 '+esc(l.end):'',leftN?`남은 출금 약 ${leftN}회`:'',over?'만기 지남':'',l.memo&&esc(l.memo)].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
@@ -491,8 +503,8 @@ function render(){
   if(PRESET.length&&!hasPreset)$('adminList').insertAdjacentHTML('beforeend','<div class="preset card"><b>보내 주신 신한 햇살론 Youth 6개</b><p class="small mute" style="margin:4px 0 10px">2026년 12월 17일 앱 화면 기준 잔액·원금·금리·납부일이에요. 누르면 내 목록에 저장돼요.</p><button class="hotb" id="addPreset">6개 한 번에 넣기</button></div>');
 
   const nm=new Date(y,m+1,1);const nextM=all.filter(x=>inMonth(x,nm.getFullYear(),nm.getMonth())).reduce((a,x)=>a+x.amt,0);
-  const yr=all.filter(x=>x.a>t&&x.a<=new Date(y+1,m,t.getDate())).reduce((a,x)=>a+x.amt,0);
-  const yrInt=all.filter(x=>x.a>t&&x.a<=new Date(y+1,m,t.getDate())).reduce((a,x)=>a+x.it,0);
+  const yr=all.filter(x=>x.d>t&&x.a<=new Date(y+1,m,t.getDate())).reduce((a,x)=>a+x.amt,0);
+  const yrInt=all.filter(x=>x.d>t&&x.a<=new Date(y+1,m,t.getDate())).reduce((a,x)=>a+x.it,0);
   $('stat').innerHTML=!loans.length?'<p class="mute small">대출을 추가하면 보여요</p>':[
     [(nm.getMonth()+1)+'월 예상',won(nextM)],
     ['앞으로 1년 예상',won(yr)],
@@ -509,18 +521,18 @@ const monthsBetween=(a,b)=>(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.g
 const ymK=d=>d.getFullYear()+'년 '+(d.getMonth()+1)+'월';
 function simulate(l,extra){
   const t=today();const full=sched(l,FAR);const bal=curBal(l,full);
-  const past=full.filter(x=>x.a<=t).pop();const nx=full.find(x=>x.a>t);
+  const past=full.filter(x=>x.d<=t).pop();const nx=full.find(x=>x.d>t);
   if(!isAuto(l)||!nx||!l.end)return null;
   const nb=Math.max(0,bal-extra);const e=parseD(l.end);const ps=parseD(l.pStart);
   const start=ps&&ps>t?ps:nx.n;const cnt=monthsBetween(start,e)+1;
   const l2={...l,balance:nb,asOf:iso(past?past.n:parseD(l.asOf)),lastAmt:0,actual:null,principal:Math.floor(nb/cnt),pStart:iso(start)};
   const s2=nb>0?sched(l2,FAR):[];
-  const intA=full.filter(x=>x.a>t).reduce((a,x)=>a+x.it,0),intB=s2.filter(x=>x.a>t).reduce((a,x)=>a+x.it,0);
-  return {bal,nb,save:intA-intB,nextA:nx.amt,nextB:s2.find(x=>x.a>t)?.amt||0,pA:num(l.principal),pB:l2.principal,start};
+  const intA=full.filter(x=>x.d>t).reduce((a,x)=>a+x.it,0),intB=s2.filter(x=>x.d>t).reduce((a,x)=>a+x.it,0);
+  return {bal,nb,save:intA-intB,nextA:nx.amt,nextB:s2.find(x=>x.d>t)?.amt||0,pA:num(l.principal),pB:l2.principal,start};
 }
 function renderMore(t){
   const F=loans.map(l=>({l,s:sched(l,FAR)}));
-  const fut=F.flatMap(({l,s})=>s.filter(x=>x.a>t).map(x=>({...x,l})));
+  const fut=F.flatMap(({l,s})=>s.filter(x=>x.d>t).map(x=>({...x,l})));
   // week card
   const wEnd=new Date(t.getFullYear(),t.getMonth(),t.getDate()+7);
   const wk=fut.filter(x=>x.a<=wEnd).sort((a,b)=>a.a-b.a);
@@ -531,7 +543,7 @@ function renderMore(t){
   // changes ahead
   const ev=[];
   F.forEach(({l,s})=>{const ps=parseD(l.pStart);if(isAuto(l)&&ps&&ps>t){const x=s.find(z=>z.pr>0);ev.push({d:ps,txt:`${esc(l.name)} 원금 갚기 시작`,delta:x?x.pr:num(l.principal),up:1})}
-    const e=parseD(l.end);if(e&&e>t){const reg=s.filter(z=>z.a>t&&!z.known);const last=reg[reg.length-2]||reg[reg.length-1];ev.push({d:e,txt:`${esc(l.name)} 다 갚음`,delta:last?last.amt:num(l.amount),up:0})}});
+    const e=parseD(l.end);if(e&&e>t){const reg=s.filter(z=>z.d>t&&!z.known);const last=reg[reg.length-2]||reg[reg.length-1];ev.push({d:e,txt:`${esc(l.name)} 다 갚음`,delta:last?last.amt:num(l.amount),up:0})}});
   ev.sort((a,b)=>a.d-b.d);
   const mTot=d=>fut.filter(x=>x.n.getFullYear()===d.getFullYear()&&x.n.getMonth()===d.getMonth()).reduce((a,x)=>a+x.amt,0);
   $('chg').innerHTML=ev.length?ev.slice(0,6).map(x=>{const after=x.up?mTot(x.d):mTot(new Date(x.d.getFullYear(),x.d.getMonth()+1,1));
@@ -541,19 +553,19 @@ function renderMore(t){
   const lastEnd=ends.length?new Date(Math.max(...ends)):null;
   if(lastEnd&&fut.length){
     $('planT').textContent=`${lastEnd.getFullYear()}년 ${lastEnd.getMonth()+1}월이면 모두 갚아요`;
-    const yrs=[];for(let Y=t.getFullYear();Y<=lastEnd.getFullYear();Y++){const ye=new Date(Y,11,31);const b=F.reduce((a,{l,s})=>{let bb=curBal(l,s);for(const x of s)if(x.a>t&&x.a<=ye)bb=x.bal;return a+(bb||0)},0);const fin=loans.filter(l=>{const e=parseD(l.end);return e&&e.getFullYear()===Y&&e>t}).map(l=>l.day+'일');yrs.push({Y,b,fin})}
+    const yrs=[];for(let Y=t.getFullYear();Y<=lastEnd.getFullYear();Y++){const ye=new Date(Y,11,31);const b=F.reduce((a,{l,s})=>{let bb=curBal(l,s);for(const x of s)if(x.d>t&&x.a<=ye)bb=x.bal;return a+(bb||0)},0);const fin=loans.filter(l=>{const e=parseD(l.end);return e&&e.getFullYear()===Y&&e>t}).map(l=>l.day+'일');yrs.push({Y,b,fin})}
     const mx=Math.max(1,...yrs.map(x=>x.b),F.reduce((a,{l,s})=>a+curBal(l,s),0));
     $('payoff').innerHTML=yrs.map(x=>`<div class="yr"><span class="y">${x.Y}년 말</span><div class="yb"><i style="width:${(x.b/mx*100).toFixed(1)}%"></i></div><span class="v">${x.b?man(x.b)+'원':'0원'}</span>${x.fin.length?`<span class="fin">${x.fin.join(', ')} 대출 끝</span>`:''}</div>`).join('');
   }else{$('planT').textContent='대출을 넣으면 언제 다 갚는지 보여요';$('payoff').innerHTML=''}
   // interest totals
   const it=fut.reduce((a,x)=>a+x.it,0),tot=fut.reduce((a,x)=>a+x.amt,0);
   $('intTot').textContent=won(it);$('payTot').textContent=won(tot);
-  $('intList').innerHTML=F.map(({l,s})=>{const f=s.filter(x=>x.a>t);return `<li><span>${esc(l.name)}</span><span class="mute">${f.length}회</span><b>${won(f.reduce((a,x)=>a+x.it,0))}</b></li>`}).join('');
+  $('intList').innerHTML=F.map(({l,s})=>{const f=s.filter(x=>x.d>t);return `<li><span>${esc(l.name)}</span><span class="mute">${f.length}회</span><b>${won(f.reduce((a,x)=>a+x.it,0))}</b></li>`}).join('');
   // prepay select options
   const ps=$('ppLoan');const cur=ps.value;ps.innerHTML=loans.filter(l=>isAuto(l)&&l.end).map(l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');if(cur&&loans.some(l=>l.id===cur))ps.value=cur;
   calcPP();
   // history
-  const pastE=F.flatMap(({l,s})=>s.filter(x=>x.a<=t).map(x=>({...x,l})));
+  const pastE=F.flatMap(({l,s})=>s.filter(x=>x.d<=t).map(x=>({...x,l})));
   const g={};pastE.forEach(x=>{const k=ym(x.a);(g[k]=g[k]||[]).push(x)});
   const ks=Object.keys(g).sort().reverse();
   $('hist').innerHTML=ks.length?ks.map(k=>{const xs=g[k];const s=xs.reduce((a,x)=>a+x.amt,0);const [Y,M]=k.split('-');return `<li><div class="dday">${+M}월</div><div><div class="t">${Y}년 ${+M}월 · ${xs.length}건</div><div class="s">${xs.sort((a,b)=>a.a-b.a).map(x=>x.a.getDate()+'일 '+man(x.amt)+(x.act?'(실제)':'')).join(' · ')}</div></div><span class="a">${won(s)}</span></li>`}).join(''):'<li><span class="mute">아직 기록이 없어요</span></li>';
@@ -569,6 +581,17 @@ function calcPP(){
 }
 $('ppLoan').addEventListener('change',calcPP);
 $('ppAmt').addEventListener('input',e=>{const v=e.target.value.replace(/[^0-9]/g,'');e.target.value=v?Number(v).toLocaleString('ko-KR'):'';calcPP()});
+// paid early check
+document.addEventListener('click',e=>{const b=e.target.closest('[data-paid]');if(!b)return;
+  const [id,k]=b.dataset.paid.split('|');const l=loans.find(x=>x.id===id);if(!l)return;const x=sched(l,new Date(parseD(k).getFullYear(),parseD(k).getMonth()+1,7)).find(z=>iso(z.n)===k);
+  const box=b.parentElement;box.innerHTML=`<input class="actIn" inputmode="numeric" aria-label="낸 금액" placeholder="낸 금액" value="${x?num(x.amt).toLocaleString('ko-KR'):''}"><button class="sm" data-paidsave="${esc(id)}|${esc(k)}">냈어요</button>`;box.querySelector('input').focus()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-paidsave]');if(!b)return;
+  const [id,k]=b.dataset.paidsave.split('|');const l=loans.find(x=>x.id===id);if(!l)return;const v=num(b.parentElement.querySelector('input').value);
+  const x=sched(l,new Date(parseD(k).getFullYear(),parseD(k).getMonth()+1,7)).find(z=>iso(z.n)===k);
+  l.paid={...(l.paid||{}),[k]:iso(today())};const a={...(l.actual||{})};if(v&&(!x||v!==num(x.est)))a[k]=v;else delete a[k];l.actual=a;l.updated=Date.now();put(l);render();toast('미리 낸 걸로 체크했어요',false)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-unpaid]');if(!b)return;
+  const [id,k]=b.dataset.unpaid.split('|');const l=loans.find(x=>x.id===id);if(!l)return;
+  const p={...(l.paid||{})};delete p[k];l.paid=p;const a={...(l.actual||{})};delete a[k];l.actual=a;l.updated=Date.now();put(l);render();toast('미리 냄 체크를 취소했어요',false)});
 // actual amount entry
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;
   const [id,k]=b.dataset.act.split('|');const l=loans.find(x=>x.id===id);if(!l)return;
@@ -594,7 +617,7 @@ function resetForm(){editId=null;editLast=0;$('f').reset();$('fDay').value='25';
 const fmtN=v=>num(v)?num(v).toLocaleString('ko-KR'):'';
 $('f').addEventListener('submit',e=>{e.preventDefault();
   const auto=$('mAuto').checked;
-  const l={id:editId||('l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),mode:auto?'auto':'fixed',name:$('fName').value.trim(),bank:$('fBank').value.trim(),acct:$('fAcct').value.trim(),payAcct:$('fPay').value.trim(),day:+$('fDay').value,amount:num($('fAmt').value),balance:num($('fBal').value),principal:num($('fPrin').value),rate:num($('fRate').value),asOf:$('fAsOf').value||iso(today()),pStart:$('fPS').value||null,end:$('fEnd').value||null,memo:$('fMemo').value.trim(),lastAmt:editId&&auto?editLast:0,updated:Date.now()};{const o=loans.find(z=>z.id===l.id);if(o&&o.pv)l.pv=o.pv;if(o&&o.actual)l.actual=o.actual}
+  const l={id:editId||('l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),mode:auto?'auto':'fixed',name:$('fName').value.trim(),bank:$('fBank').value.trim(),acct:$('fAcct').value.trim(),payAcct:$('fPay').value.trim(),day:+$('fDay').value,amount:num($('fAmt').value),balance:num($('fBal').value),principal:num($('fPrin').value),rate:num($('fRate').value),asOf:$('fAsOf').value||iso(today()),pStart:$('fPS').value||null,end:$('fEnd').value||null,memo:$('fMemo').value.trim(),lastAmt:editId&&auto?editLast:0,updated:Date.now()};{const o=loans.find(z=>z.id===l.id);if(o&&o.pv)l.pv=o.pv;if(o&&o.actual)l.actual=o.actual;if(o&&o.paid)l.paid=o.paid}
   if(!l.name){$('fName').focus();return}
   if(auto&&!l.balance){$('fBal').focus();return}
   if(!auto&&!l.amount){$('fAmt').focus();return}
@@ -667,7 +690,7 @@ async function pull(){if(!auth)return;try{const d=await call('/auth/data');
  catch(e){pulling=false;if(e.status===401||e.status===403){logout(e.message)}else syncMsg('서버와 맞추지 못했어요. 이 기기에는 저장돼 있어요')}}
 async function push(){if(!auth||auth.role!=='admin')return;try{await call('/auth/data',{method:'POST',body:JSON.stringify({t:localT()||Date.now(),loans})});syncMsg(hm()+'에 서버에 저장')}catch(e){syncMsg('서버에 저장하지 못했어요. 이 기기에는 저장돼 있어요')}}
 let pt;function pushSoon(){try{if(!auth||auth.role!=='admin')return}catch(e){return}clearTimeout(pt);pt=setTimeout(push,800)}
-function enter(){showGate(false);$('meLine').textContent=auth.id+(auth.role==='admin'?' (관리자)로 로그인했어요':'로 로그인했어요. 보기 전용이라 여기서 고쳐도 서버에는 저장되지 않아요');$('memberCard').hidden=auth.role!=='admin';if(auth.role==='admin')loadUsers();pull()}
+function enter(){showGate(false);document.body.classList.toggle('viewer',auth.role!=='admin');$('meLine').textContent=auth.id+(auth.role==='admin'?' (관리자)로 로그인했어요':'로 로그인했어요. 보기 전용이라 여기서 고쳐도 서버에는 저장되지 않아요');$('memberCard').hidden=auth.role!=='admin';if(auth.role==='admin')loadUsers();pull()}
 function logout(msg){auth=null;try{localStorage.removeItem(AK);localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-t')}catch(e){}pulling=true;loans=[];pulling=false;render();showGate(true);gTab('in');if(msg)gMsg(msg)}
 $('logout').onclick=()=>logout('로그아웃했어요');$('syncNow').onclick=pull;
 $('gLogin').addEventListener('submit',async e=>{e.preventDefault();gMsg('확인하는 중…',true);
