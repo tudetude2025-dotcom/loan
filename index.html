@@ -521,7 +521,10 @@ function sched0(l,until){
 }
 const curBal=(l,S)=>{if(!isAuto(l))return num(l.balance);const t=today();let b=num(l.balance);for(const x of S)if(x.d<=t)b=x.bal;return b};
 
-function render(){
+// 만기까지 갚을 총액(원금+이자) 처음 값: 2026-12-17 기준 계산. 비어 있을 때만 채움
+const TOTSEED={p1:3167566,p6:459773,p2:631988,p5:2370934,p4:2672937,p3:1954579};
+function fillTot(){loans.forEach(l=>{if(TOTSEED[l.id]&&l.totalDue==null){l.totalDue=TOTSEED[l.id];l.totalAsOf='2026-12-17';l.updated=Date.now();setTimeout(()=>put(l))}})}
+function render(){fillTot();
   const t=today();const y=t.getFullYear(),m=t.getMonth();
   const vy=view.getFullYear(),vm=view.getMonth();
   const horizon=new Date(Math.max(new Date(y+1,m+1,7),new Date(vy,vm+1,7)));
