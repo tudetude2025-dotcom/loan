@@ -415,7 +415,7 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act],body.vi
         <label>돈 빠져나가는 통장 <span class="opt">(선택)</span><input id="fPay" inputmode="numeric" placeholder="예: 110-000-000000"></label>
         <label>매월 납부일<select id="fDay"></select></label>
         <label class="fixed-only">월 납부액(원)<input id="fAmt" inputmode="numeric" placeholder="예: 150,000"></label>
-        <label class="auto-only">지금 남은 잔액(원)<input id="fBal" inputmode="numeric" placeholder="예: 2,428,552"></label>
+        <label>지금 남은 잔액(원) <span class="opt">(매달 같은 금액이면 선택)</span><input id="fBal" inputmode="numeric" placeholder="예: 2,428,552"></label>
         <label class="auto-only">매달 갚는 원금(원) <span class="opt">(이자만 내면 0)</span><input id="fPrin" inputmode="numeric" placeholder="예: 35,714"></label>
         <label class="auto-only">금리(연 %)<input id="fRate" inputmode="decimal" placeholder="예: 3.5"></label>
         <label class="auto-only">원금 갚기 시작하는 날 <span class="opt">(거치 중이면)</span><input id="fPS" type="date"></label>
@@ -514,16 +514,20 @@ function sched0(l,until){
       if(last)break;
     }
   }else{
+    if(!num(l.amount))return out;
     const t=today();const s=parseD(l.asOf);let y=t.getFullYear(),m=t.getMonth()-13;
     for(let k=0;k<600;k++){const d=nominal(l,y,m+k);if(d>until)break;if(e&&d>e)break;if(s&&d<=s)continue;const act=l.actual&&num(l.actual[iso(d)]);out.push({n:d,a:shift(d),amt:act||num(l.amount),est:num(l.amount),act:!!act,pr:0,it:0,bal:null})}
   }
   return out;
 }
-const curBal=(l,S)=>{if(!isAuto(l))return num(l.balance);const t=today();let b=num(l.balance);for(const x of S)if(x.d<=t)b=x.bal;return b};
+const curBal=(l,S)=>{if(!isAuto(l)){const t=today();return Math.max(0,num(l.balance)-S.filter(x=>x.d<=t).reduce((a,x)=>a+x.amt,0))}const t=today();let b=num(l.balance);for(const x of S)if(x.d<=t)b=x.bal;return b};
 
 // 만기까지 갚을 총액(원금+이자) 처음 값: 2026-12-17 기준 계산. 비어 있을 때만 채움
 const TOTSEED={p1:3167566,p6:459773,p2:631988,p5:2370934,p4:2672937,p3:1954579};
-function fillTot(){loans.forEach(l=>{if(TOTSEED[l.id]&&l.totalDue==null){l.totalDue=TOTSEED[l.id];l.totalAsOf='2026-12-17';l.updated=Date.now();setTimeout(()=>put(l))}})}
+const SEEDS=[{id:'sb1',mode:'fixed',name:'신용회복위원회 (신복위)',bank:'신용회복위원회',day:0,amount:0,balance:9532650,asOf:'2026-12-17',totalDue:9545860,totalAsOf:'2026-12-17',memo:'원금 9,532,650원 + 이자 13,210원. 매달 내는 금액·날짜를 고치기에서 넣어 주세요'}];
+function fillTot(){{let done=[];try{done=JSON.parse(localStorage.getItem(KEY+'-seed')||'[]')}catch(e){}
+  if(loans.some(l=>l.id==='p1'))SEEDS.forEach(x=>{if(done.includes(x.id))return;done.push(x.id);if(!loans.some(l=>l.id===x.id)){const l={...x,updated:Date.now()};loans.push(l);setTimeout(()=>put(l))}});try{localStorage.setItem(KEY+'-seed',JSON.stringify(done))}catch(e){}}
+loans.forEach(l=>{if(TOTSEED[l.id]&&l.totalDue==null){l.totalDue=TOTSEED[l.id];l.totalAsOf='2026-12-17';l.updated=Date.now();setTimeout(()=>put(l))}})}
 function render(){fillTot();
   const t=today();const y=t.getFullYear(),m=t.getMonth();
   const vy=view.getFullYear(),vm=view.getMonth();
@@ -582,7 +586,7 @@ function render(){fillTot();
   const rows=S.map(({l,s},i)=>({l,s,b:bals[i],nx:s.find(x=>x.d>t)})).sort((a,b)=>a.l.day-b.l.day);
   const listHTML=adm=>rows.length?rows.map(({l,s,b,nx})=>{const e=parseD(l.end);const over=e&&e<t;
     const leftN=e&&!over?(()=>{let c=0;for(let k=0;k<600;k++){const d=shift(nominal(l,y,m+k));if(nominal(l,y,m+k)>e&&ym(nominal(l,y,m+k))!==ym(e))break;if(d>t)c++}return c})():0;
-    const meta=[l.acct&&'대출계좌 '+esc(l.acct),l.payAcct&&'출금통장 '+esc(l.payAcct),l.bank&&esc(l.bank),'매월 '+l.day+'일',isAuto(l)?(l.pStart&&parseD(l.pStart)>t?'지금은 이자만 · '+esc(l.pStart.slice(0,7).replace('-','년 '))+'월부터 원금 '+won(l.principal)+'씩':num(l.principal)?'원금 '+won(l.principal)+'씩':'이자만 납부'):'',num(l.rate)?'연 '+esc(l.rate)+'%':'',l.end?'만기 '+esc(l.end):'',leftN?`남은 출금 약 ${leftN}회`:'',over?'만기 지남':'',l.memo&&esc(l.memo)].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
+    const meta=[l.acct&&'대출계좌 '+esc(l.acct),l.payAcct&&'출금통장 '+esc(l.payAcct),l.bank&&esc(l.bank),(l.day?'매월 '+l.day+'일':'납부일 미입력'),isAuto(l)?(l.pStart&&parseD(l.pStart)>t?'지금은 이자만 · '+esc(l.pStart.slice(0,7).replace('-','년 '))+'월부터 원금 '+won(l.principal)+'씩':num(l.principal)?'원금 '+won(l.principal)+'씩':'이자만 납부'):'',num(l.rate)?'연 '+esc(l.rate)+'%':'',l.end?'만기 '+esc(l.end):'',leftN?`남은 출금 약 ${leftN}회`:'',over?'만기 지남':'',l.memo&&esc(l.memo)].filter(Boolean).map(s=>`<span>${s}</span>`).join('');
     return `<div class="loan${over?' over':''}"><div><div class="nm">${esc(l.name)}</div><div class="meta">${meta}</div></div><div><div class="amt">${nx?won(nx.amt):'–'}</div><div class="split" style="text-align:right">${nx?'다음 '+(nx.a.getMonth()+1)+'/'+nx.a.getDate()+' 출금':''}</div></div>${b?`<div class="split full">남은 잔액 <b class="num" style="color:var(--ink)">${won(b)}</b></div><div class="bar"><i style="width:${(b/maxB*100).toFixed(1)}%"></i></div>`:''}${adm?`<div class="acts"><button class="sm" data-edit="${esc(l.id)}">고치기</button><button class="sm ghost" data-del="${esc(l.id)}">삭제</button></div>`:''}</div>`}).join('')
     :'<div class="empty"><b>아직 대출이 없어요</b>'+(adm?'아래 칸에 대출을 넣어 보세요.':'오른쪽 위 자물쇠(관리자 페이지)에서 대출을 넣어 주세요.')+'</div>';
   $('list').innerHTML=listHTML(0);$('adminList').innerHTML=listHTML(1);
