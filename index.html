@@ -224,7 +224,7 @@ nav.tabs a.on{background:var(--blue)}
  nav.tabs a.on{background:var(--orsoft);color:var(--or)}
  .toast{bottom:24px;left:calc(50% + 116px)}
  #t-home.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
- #t-home>.dstats,#t-home>.dmid,#t-home>.ask{grid-column:1/-1}
+ #t-home>.dstats,#t-home>.dmid,#t-home>.ask,#t-home>#heroCard{grid-column:1/-1}
  .dmid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
  .side3{grid-template-columns:1fr}
  .side3 div{padding:16px}
@@ -289,22 +289,7 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act],body.vi
 
   <main class="wrap">
   <section class="tab on" id="t-home" data-tab="home">
-    <div class="dstats" id="dStats"></div>
-    <div class="card ask" id="askCard">
-      <h2>물어보기</h2>
-      <p class="mute small sub">날짜를 넣어 물어보면 그날까지 빠져나갈 돈을 계산해 줘요</p>
-      <form class="askf" id="askF" autocomplete="off">
-        <input id="askIn" placeholder="예: 20일까지 얼마 필요해?" aria-label="질문">
-        <button class="main" type="submit">묻기</button>
-      </form>
-      <div class="chips" id="askChips"><button type="button">20일까지 얼마?</button><button type="button">이번 주에 얼마 나가?</button><button type="button">이번 달 말까지</button><button type="button">다음 달에 얼마?</button></div>
-      <div class="chat" id="askChat" aria-live="polite"></div>
-    </div>
-    <div class="dmid">
-      <div class="card"><div class="sec" style="margin-bottom:6px"><h2 id="mcT">이번 달 출금 달력</h2><a href="#calendar" class="small" style="color:var(--blue);font-weight:600;text-decoration:none">크게 보기 ›</a></div><div class="mcal" id="mcal"></div></div>
-      <div class="card"><h2 style="margin-bottom:12px">요약</h2><div class="side3" id="side3"></div></div>
-    </div>
-    <div class="card">
+    <div class="card" id="heroCard">
       <div class="hero">
         <div>
           <div class="mute small" id="kMonth">이번 달 나가는 돈</div>
@@ -319,6 +304,21 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act],body.vi
         <div class="tile"><div class="k"><span class="dot d-blue"></span>남은 대출 잔액</div><div class="num" id="hBal">0원</div><div class="small" id="hBalSub"></div></div>
         <div class="tile"><div class="k"><span class="dot d-ok"></span>이번 달 아직 안 나간 돈</div><div class="num" id="fLeft">0원</div><div class="small" id="fLeftSub"></div></div>
       </div>
+    </div>
+    <div class="dstats" id="dStats"></div>
+    <div class="card ask" id="askCard">
+      <h2>물어보기</h2>
+      <p class="mute small sub">날짜를 넣어 물어보면 그날까지 빠져나갈 돈을 계산해 줘요</p>
+      <form class="askf" id="askF" autocomplete="off">
+        <input id="askIn" placeholder="예: 20일까지 얼마 필요해?" aria-label="질문">
+        <button class="main" type="submit">묻기</button>
+      </form>
+      <div class="chips" id="askChips"><button type="button">20일까지 얼마?</button><button type="button">이번 주에 얼마 나가?</button><button type="button">이번 달 말까지</button><button type="button">다음 달에 얼마?</button></div>
+      <div class="chat" id="askChat" aria-live="polite"></div>
+    </div>
+    <div class="dmid">
+      <div class="card"><div class="sec" style="margin-bottom:6px"><h2 id="mcT">이번 달 출금 달력</h2><a href="#calendar" class="small" style="color:var(--blue);font-weight:600;text-decoration:none">크게 보기 ›</a></div><div class="mcal" id="mcal"></div></div>
+      <div class="card"><h2 style="margin-bottom:12px">요약</h2><div class="side3" id="side3"></div></div>
     </div>
     <div class="card">
       <div class="sec" style="margin:0"><h2>이번 주 나갈 돈</h2><b class="num" style="font-size:22px" id="wkSum">0원</b></div>
@@ -591,8 +591,8 @@ function render(){fillTot();
   const byDay={};all.filter(x=>inMonth(x,vy,vm)).forEach(x=>(byDay[x.a.getDate()]=byDay[x.a.getDate()]||[]).push(x));
   let h=WD.map(w=>`<div class="dw">${w}</div>`).join('')+'<div class="d x"></div>'.repeat(first);
   for(let d=1;d<=L;d++){const xs=byDay[d]||[];const wd=(first+d-1)%7;const dt=new Date(vy,vm,d);const isT=+dt===+t;const done=xs.length&&xs.every(x=>x.d<=t);const early=xs.some(x=>x.pd&&x.pd<x.a&&x.a>t);
-    const sum=xs.reduce((a,x)=>a+x.amt,0);
-    h+=`<button type="button" class="d${xs.length?' pay':''}${done?' done':''}${isT?' today':''}${sel===d?' sel':''}${wd===0?' sun':wd===6?' sat':''}" data-day="${d}" aria-label="${vm+1}월 ${d}일${xs.length?' 출금 '+xs.length+'건':''}"><span class="n">${d}</span>${xs.length?`<span class="amt">${esc(man(sum))}</span><span class="who">${early&&done?'✓ 미리 냄':done?'✓ 냄':xs.length>1?xs.length+'건':'1건'}</span>`:''}</button>`}
+    const tot=xs.reduce((a,x)=>a+x.amt,0),rem=xs.filter(x=>x.d>t).reduce((a,x)=>a+x.amt,0),sum=done?tot:rem,pdN=xs.filter(x=>x.d<=t).length;
+    h+=`<button type="button" class="d${xs.length?' pay':''}${done?' done':''}${isT?' today':''}${sel===d?' sel':''}${wd===0?' sun':wd===6?' sat':''}" data-day="${d}" aria-label="${vm+1}월 ${d}일${xs.length?' 출금 '+xs.length+'건':''}"><span class="n">${d}</span>${xs.length?`<span class="amt">${esc(man(sum))}</span><span class="who">${early&&done?'✓ 미리 냄':done?'✓ 냄':pdN?(xs.length-pdN)+'건 남음':xs.length>1?xs.length+'건':'1건'}</span>`:''}</button>`}
   $('cal').innerHTML=h;
   {const dt=new Date(vy,vm,sel);const xs=byDay[sel]||[];const sum=xs.reduce((a,x)=>a+x.amt,0);const paidS=xs.filter(x=>x.d<=t).reduce((a,x)=>a+x.amt,0);
    const head=!xs.length?'나가는 돈 없음':paidS===sum?'다 냈어요 · '+won(sum):paidS?'낸 돈 '+won(paidS)+' · 남은 '+won(sum-paidS):'출금 예정 · '+won(sum);
@@ -666,7 +666,7 @@ function renderDash(all,S,t,y,m){
   const by={};thisM.forEach(x=>(by[x.a.getDate()]=by[x.a.getDate()]||[]).push(x));
   const f=new Date(y,m,1).getDay(),L=new Date(y,m+1,0).getDate();
   let h=['일','월','화','수','목','금','토'].map(w=>`<div class="w">${w}</div>`).join('')+'<div class="x"></div>'.repeat(f);
-  for(let d=1;d<=L;d++){const xs=by[d]||[];const sum=xs.reduce((a,x)=>a+x.amt,0);const dn=xs.length&&xs.every(x=>x.d<=t);
+  for(let d=1;d<=L;d++){const xs=by[d]||[];const dn=xs.length&&xs.every(x=>x.d<=t);const sum=dn?xs.reduce((a,x)=>a+x.amt,0):xs.filter(x=>x.d>t).reduce((a,x)=>a+x.amt,0);
     h+=`<button type="button" data-mday="${d}" class="${xs.length?'p':''}${dn?' dn':''}${d===t.getDate()?' t':''}${(f+d-1)%7===0?' su':''}" aria-label="${m+1}월 ${d}일${xs.length?' 출금 '+won(sum):''}">${d}${xs.length?`<span class="a">${man(sum)}</span>`:''}</button>`}
   $('mcal').innerHTML=h;
   // side summary
