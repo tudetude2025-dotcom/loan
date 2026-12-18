@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>내 대출 한눈에</title>
-<meta name="claude:search" content="개인 대출을 한곳에 모아 보는 도구입니다. 대출마다 남은 잔액, 매달 원금, 금리, 납부일을 적으면 매달 바뀌는 원금+이자 금액을 계산해 이번 달 달력과 다가오는 출금 일정, 이번 달 총액과 남은 잔액을 보여 주고 출금일이 지나면 잔액을 줄이고, 공휴일·주말 출금일 조정, 이번 주 출금 예정, 완납 그래프, 남은 이자, 중도상환 계산기, 월별 기록을 제공합니다. 아이폰 설정·캘린더 앱처럼 회색 바탕에 둥근 흰 카드, 파란 강조색을 쓴 가계부, 납부 캘린더 같은 화면입니다.">
+<meta name="claude:search" content="개인 대출을 한곳에 모아 보는 도구입니다. 대출마다 남은 잔액, 매달 원금, 금리, 납부일을 적으면 매달 바뀌는 원금+이자 금액을 계산해 이번 달 달력과 다가오는 출금 일정, 이번 달 총액과 남은 잔액을 보여 주고 출금일이 지나면 잔액을 줄이고, 공휴일·주말 출금일 조정, 이번 주 출금 예정, 완납 그래프, 남은 이자, 중도상환 계산기, 월별 기록, "20일까지 얼마?"처럼 날짜를 넣어 물으면 그날까지 나갈 돈을 답해 주는 물어보기 칸을 제공합니다. 아이폰 설정·캘린더 앱처럼 회색 바탕에 둥근 흰 카드, 파란 강조색을 쓴 가계부, 납부 캘린더 같은 화면입니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#eef0f8,#121320);--ink:light-dark(#1f2340,#eef0fb);--card:light-dark(#ffffff,#1b1d2e);--tile:light-dark(#f6f7fb,#25283c);--line:light-dark(#eceef5,#2e3148);--mute:light-dark(#9097ad,#9aa0bb);--blue:light-dark(#4b45a8,#9b95ff);--red:light-dark(#f0506e,#ff7a92);--ok:light-dark(#22a06b,#4cd39a);--or:light-dark(#ff7a1a,#ff9548);--dark:light-dark(#4b45a8,#9b95ff);--onDark:#fff;--fill:light-dark(#eceef5,#2e3148);--hot:var(--blue);--hotsoft:light-dark(#4b45a81a,#9b95ff2e);--orsoft:light-dark(#ff7a1a1f,#ff954833);--sh:0 8px 28px light-dark(#2a2f6a10,#0006)}
@@ -149,9 +149,24 @@ button.link{min-height:32px;padding:0;color:var(--blue);font-size:13px;font-weig
 #gate .msg{min-height:22px;font-size:14px;text-align:center;margin-top:14px}
 #gate .note{text-align:center}
 body.locked{overflow:hidden}
+nav.tabs a.navout{color:var(--red);margin-top:12px;border-top:1px solid var(--line);border-radius:0 0 12px 12px;padding-top:4px}
+.outdlg{position:fixed;inset:0;z-index:40;background:#0f122a73;display:grid;place-items:center;padding:24px}
+.outbox{background:var(--card);border-radius:22px;padding:24px;width:100%;max-width:340px;box-shadow:var(--sh);text-align:center}
+.outbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.outbtns button{min-height:48px;border-radius:14px}
+.outbtns .main{background:var(--red)}
 .users li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .users li:first-child{border-top:0}
 .users .st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--tile)}
+.askf{display:flex;gap:8px;grid-template-columns:none}
+.askf input{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chips button{min-height:36px;padding:0 14px;border-radius:99px;background:var(--tile);color:var(--ink);font-size:14px;font-weight:600}
+.chat{display:grid;gap:10px;margin-top:12px}.chat:empty{display:none}
+.chat .q{justify-self:end;background:var(--blue);color:#fff;border-radius:18px 18px 4px 18px;padding:9px 14px;max-width:85%;font-weight:600}
+.chat .a{justify-self:start;background:var(--tile);border-radius:18px 18px 18px 4px;padding:12px 14px;max-width:100%;width:100%}
+.chat .a b.big{display:block;font-size:24px;color:var(--or);font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.chat .a .mini li{font-size:14px}
+.chat .a .short{color:var(--red);font-weight:700}.chat .a .enough{color:var(--ok);font-weight:700}
 [hidden]{display:none!important}
 a.round{text-decoration:none}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:8;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,var(--bg) 70%,transparent)}
@@ -209,7 +224,7 @@ nav.tabs a.on{background:var(--blue)}
  nav.tabs a.on{background:var(--orsoft);color:var(--or)}
  .toast{bottom:24px;left:calc(50% + 116px)}
  #t-home.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}
- #t-home>.dstats,#t-home>.dmid{grid-column:1/-1}
+ #t-home>.dstats,#t-home>.dmid,#t-home>.ask{grid-column:1/-1}
  .dmid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
  .side3{grid-template-columns:1fr}
  .side3 div{padding:16px}
@@ -275,6 +290,16 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act],body.vi
   <main class="wrap">
   <section class="tab on" id="t-home" data-tab="home">
     <div class="dstats" id="dStats"></div>
+    <div class="card ask" id="askCard">
+      <h2>물어보기</h2>
+      <p class="mute small sub">날짜를 넣어 물어보면 그날까지 빠져나갈 돈을 계산해 줘요</p>
+      <form class="askf" id="askF" autocomplete="off">
+        <input id="askIn" placeholder="예: 20일까지 얼마 필요해?" aria-label="질문">
+        <button class="main" type="submit">묻기</button>
+      </form>
+      <div class="chips" id="askChips"><button type="button">20일까지 얼마?</button><button type="button">이번 주에 얼마 나가?</button><button type="button">이번 달 말까지</button><button type="button">다음 달에 얼마?</button></div>
+      <div class="chat" id="askChat" aria-live="polite"></div>
+    </div>
     <div class="dmid">
       <div class="card"><div class="sec" style="margin-bottom:6px"><h2 id="mcT">이번 달 출금 달력</h2><a href="#calendar" class="small" style="color:var(--blue);font-weight:600;text-decoration:none">크게 보기 ›</a></div><div class="mcal" id="mcal"></div></div>
       <div class="card"><h2 style="margin-bottom:12px">요약</h2><div class="side3" id="side3"></div></div>
@@ -452,7 +477,13 @@ body.viewer [data-paid],body.viewer [data-unpaid],body.viewer [data-act],body.vi
   <a href="#schedule" data-go="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>일정</a>
   <a href="#plan" data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>계획</a>
   <a href="#loans" data-go="loans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>대출</a>
+  <a href="#logout" id="navOut" class="navout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>로그아웃</a>
 </div></nav>
+<div id="outDlg" class="outdlg" hidden role="dialog" aria-modal="true" aria-labelledby="outT"><div class="outbox">
+  <h2 id="outT">로그아웃할까요?</h2>
+  <p class="mute small" id="outWho" style="margin:6px 0 18px"></p>
+  <div class="outbtns"><button type="button" class="sm" id="outNo">취소</button><button type="button" class="main" id="outYes">로그아웃</button></div>
+</div></div>
 
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">되돌리기</button></div>
 
@@ -526,7 +557,9 @@ const curBal=(l,S)=>{if(!isAuto(l)){const t=today();return Math.max(0,num(l.bala
 const TOTSEED={p1:3167566,p6:459773,p2:631988,p5:2370934,p4:2672937,p3:1954579};
 const SEEDS=[{id:'sb1',mode:'fixed',name:'신용회복위원회 (신복위)',bank:'신용회복위원회',day:0,amount:0,balance:9532650,asOf:'2026-12-17',totalDue:9545860,totalAsOf:'2026-12-17',memo:'원금 9,532,650원 + 이자 13,210원. 매달 내는 금액·날짜를 고치기에서 넣어 주세요'}];
 function fillTot(){{let done=[];try{done=JSON.parse(localStorage.getItem(KEY+'-seed')||'[]')}catch(e){}
-  if(loans.some(l=>l.id==='p1'))SEEDS.forEach(x=>{if(done.includes(x.id))return;done.push(x.id);if(!loans.some(l=>l.id===x.id)){const l={...x,updated:Date.now()};loans.push(l);setTimeout(()=>put(l))}});try{localStorage.setItem(KEY+'-seed',JSON.stringify(done))}catch(e){}}
+  const mine=loans.some(l=>l.id!=='sb1'&&/신복위|신용회복/.test(l.name||''));
+  if(mine){const i=loans.findIndex(l=>l.id==='sb1'&&!num(l.amount));if(i>=0){const id=loans[i].id;loans.splice(i,1);setTimeout(()=>del(id))}}
+  if(!mine&&loans.some(l=>l.id==='p1'))SEEDS.forEach(x=>{if(done.includes(x.id))return;done.push(x.id);if(!loans.some(l=>l.id===x.id)){const l={...x,updated:Date.now()};loans.push(l);setTimeout(()=>put(l))}});try{localStorage.setItem(KEY+'-seed',JSON.stringify(done))}catch(e){}}
 loans.forEach(l=>{if(TOTSEED[l.id]&&l.totalDue==null){l.totalDue=TOTSEED[l.id];l.totalAsOf='2026-12-17';l.updated=Date.now();setTimeout(()=>put(l))}})}
 function render(){fillTot();
   const t=today();const y=t.getFullYear(),m=t.getMonth();
@@ -640,6 +673,56 @@ function renderDash(all,S,t,y,m){
   const nm=new Date(y,m+1,1);const nTot=all.filter(x=>inM(x,nm.getFullYear(),nm.getMonth())).reduce((a,x)=>a+x.amt,0);
   $('side3').innerHTML=loans.length?[[(nm.getMonth()+1)+'월 예상',won(nTot)],['앞으로 1년',won(yTot)],['한 달 평균',won(yTot/12)]].map(([k,v])=>`<div><span class="small">${k}</span><b>${v}</b></div>`).join(''):'<p class="mute small">대출을 넣으면 보여요</p>';
 }
+
+// ---- 물어보기: 말로 물은 날짜까지(또는 기간에) 빠져나갈 돈 계산
+function askDates(q,t){
+  q=q.replace(/\s+/g,' ').replace(/(이번|다음|담)\s*주\s*([월화수목금토일])요일/g,'$1 $2요일');const add=n=>new Date(t.getFullYear(),t.getMonth(),t.getDate()+n);
+  const eom=(y,m)=>new Date(y,m+1,0);const Y=t.getFullYear(),M=t.getMonth();
+  const fix=(m,d,y)=>{let x=new Date(y??Y,m,Math.min(d,lastDay(y??Y,m)));if(y==null&&x<t&&(t-x)>864e5*31)x=new Date(Y+1,m,Math.min(d,lastDay(Y+1,m)));return x};
+  const hits=[];let mm;
+  const re=/(?:(\d{4})\s*[년.\/-]\s*)?(\d{1,2})\s*(?:월|\/|\.)\s*(\d{1,2})\s*일?|(\d{1,2})\s*일(?!\s*(?:뒤|후|동안))|(\d{1,3})\s*일\s*(?:뒤|후)|(?:(이번|다음|담)\s*)?([월화수목금토일])요일|(오늘|내일|모레|글피)|(이번|다음|담|다다음)\s*주(?:\s*(말|끝))?|(이번|다음|담|다다음)\s*달|이달|(\d{1,2})\s*월(?!\s*\d)/g;
+  while((mm=re.exec(q))){const i=mm.index;
+    if(mm[2])hits.push({i,from:null,to:fix(+mm[2]-1,+mm[3],mm[1]?+mm[1]:null)});
+    else if(mm[4]){const d=+mm[4];let x=new Date(Y,M,Math.min(d,lastDay(Y,M)));if(d<t.getDate())x=new Date(Y,M+1,Math.min(d,lastDay(Y,M+1)));hits.push({i,to:x})}
+    else if(mm[5])hits.push({i,to:add(+mm[5])});
+    else if(mm[7]){const w=WD.indexOf(mm[7]);let n=(w-t.getDay()+7)%7;if(mm[6]&&mm[6]!=='이번'){const toMon=(8-t.getDay())%7||7;n=toMon+(w+6)%7}hits.push({i,to:add(n)})}
+    else if(mm[8])hits.push({i,to:add({오늘:0,내일:1,모레:2,글피:3}[mm[8]])});
+    else if(mm[9]){const k={이번:0,다음:1,담:1,다다음:2}[mm[9]];const sun=add((7-t.getDay())%7+7*k);const mon=new Date(sun.getFullYear(),sun.getMonth(),sun.getDate()-6);hits.push({i,from:k?mon:null,to:sun,label:mm[9]+' 주'})}
+    else if(mm[11]||/^이달/.test(mm[0])){const k={이번:0,다음:1,담:1,다다음:2}[mm[11]||'이번'];hits.push({i,from:k?new Date(Y,M+k,1):null,to:eom(Y,M+k),label:(M+k)%12+1+'월'})}
+    else if(mm[12]){const m=+mm[12]-1;let y=Y;if(m<M)y++;hits.push({i,from:m===M&&y===Y?null:new Date(y,m,1),to:eom(y,m),label:m+1+'월'})}
+  }
+  if(!hits.length)return null;
+  hits.sort((a,b)=>a.i-b.i);
+  if(hits.length>=2&&/부터|~|에서/.test(q)){const a=hits[0],b=hits[1];return {from:a.from||a.to,to:b.to}}
+  const h=hits[0];if(/까지/.test(q))return {from:null,to:h.to,label:h.label};
+  return {from:h.from,to:h.to,label:h.label,only:!h.from&&!h.label&&!/까지/.test(q)};
+}
+function askMoney(q){const m=q.replace(/,/g,'').match(/(\d+(?:\.\d+)?)\s*(만\s*원?|천\s*원?|원)/);if(!m)return null;return Math.round(parseFloat(m[1])*(/만/.test(m[2])?10000:/천/.test(m[2])?1000:1))}
+function askAnswer(q){
+  const t=today();const r=askDates(q,t);
+  if(!loans.length)return '아직 대출이 없어서 계산할 수 없어요.';
+  if(!r)return '날짜를 같이 적어 주세요. 예: <b>20일까지 얼마?</b>, <b>12월 31일까지</b>, <b>다음 주에 얼마?</b>, <b>1월에 얼마?</b>, <b>금요일까지</b>, <b>20일까지 통장에 3만원 있어</b>';
+  let {from,to,label,only}=r;
+  if(only){from=to}
+  const far=new Date(to.getFullYear(),to.getMonth()+1,to.getDate()+10);
+  const all=loans.flatMap(l=>sched(l,far).map(x=>({...x,l})));
+  const inR=x=>{const lo=from||null;const hit=d=>d<=to&&(!lo||d>=lo);return hit(x.n)||hit(x.a)};
+  const xs=all.filter(x=>x.d>t&&inR(x)).sort((a,b)=>a.a-b.a);
+  const todayOut=!from?all.filter(x=>+x.a===+t&&x.d<=t&&!(x.pd&&x.pd<x.a)):[];
+  const need=xs.reduce((a,x)=>a+x.amt,0);
+  const span=label&&from?label+'('+fmtD(from)+' ~ '+fmtD(to)+')':from&&+from!==+to?fmtD(from)+' ~ '+fmtD(to):only?fmtD(to):fmtD(to)+'까지';
+  let h=`${span}${only?'에':''} 필요한 돈<b class="big">${won(need)}</b>`;
+  h+=xs.length?'<ul class="mini">'+xs.map(x=>`<li><span>${fmtD(x.a)}</span><span class="mute">${esc(x.l.name)}${+x.a!==+x.n?' · 원래 '+(x.n.getMonth()+1)+'/'+x.n.getDate()+'('+why(x)+')':''}</span><b>${won(x.amt)}</b></li>`).join('')+'</ul>':'<p class="small mute">이 기간에는 빠져나갈 대출이 없어요.</p>';
+  if(todayOut.length){const s=todayOut.reduce((a,x)=>a+x.amt,0);h+=`<p class="small mute" style="margin-top:8px">오늘 나가는 ${todayOut.map(x=>esc(x.l.name.replace('햇살론 Youth · ','햇살론 '))).join(', ')} ${won(s)}은 이미 나간 걸로 보고 뺐어요. 아직 안 빠져나갔다면 <b>${won(need+s)}</b>이 필요해요.</p>`}
+  const nofix=loans.filter(l=>!isAuto(l)&&!num(l.amount));
+  if(nofix.length)h+=`<p class="small mute" style="margin-top:6px">${nofix.map(l=>esc(l.name)).join(', ')}은 매달 금액이 없어서 빠졌어요.</p>`;
+  const have=askMoney(q);
+  if(have!=null){const g=need-have;h+=`<p style="margin-top:8px">통장에 ${won(have)} 있으면 ${g>0?`<span class="short">${won(g)} 더 넣어야 해요</span>`:`<span class="enough">충분해요 (${won(-g)} 남아요)</span>`}</p>`}
+  return h;
+}
+const askRun=q=>{q=String(q||'').trim();if(!q)return;const box=$('askChat');box.innerHTML=`<div class="q">${esc(q)}</div><div class="a">${askAnswer(q)}</div>`;$('askIn').value=''};
+$('askF').addEventListener('submit',e=>{e.preventDefault();askRun($('askIn').value)});
+$('askChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)askRun(b.textContent)});
 
 const setMenu=o=>{$('sideNav').classList.toggle('open',o);$('scrim').classList.toggle('on',o);$('menuBtn').setAttribute('aria-expanded',o)};
 $('menuBtn').addEventListener('click',()=>setMenu(!$('sideNav').classList.contains('open')));
@@ -827,7 +910,13 @@ async function push(){if(!auth||auth.role!=='admin')return;try{await call('/auth
 let pt;function pushSoon(){try{if(!auth||auth.role!=='admin')return}catch(e){return}clearTimeout(pt);pt=setTimeout(push,800)}
 function enter(){showGate(false);document.body.classList.toggle('viewer',auth.role!=='admin');$('meLine').textContent=auth.id+(auth.role==='admin'?' (관리자)로 로그인했어요':'로 로그인했어요. 보기 전용이라 여기서 고쳐도 서버에는 저장되지 않아요');$('memberCard').hidden=auth.role!=='admin';if(auth.role==='admin')loadUsers();pull()}
 function logout(msg){auth=null;try{localStorage.removeItem(AK);localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-t')}catch(e){}pulling=true;loans=[];pulling=false;render();showGate(true);gTab('in');if(msg)gMsg(msg)}
-$('logout').onclick=()=>logout('로그아웃했어요');$('syncNow').onclick=pull;
+const outOpen=()=>{setMenu(false);$('outWho').textContent=auth?auth.id+' 계정에서 나가요. 다시 들어오려면 아이디와 비밀번호를 넣어야 해요':'';$('outDlg').hidden=false;$('outNo').focus()};
+const outClose=()=>{$('outDlg').hidden=true};
+$('logout').onclick=e=>{e.preventDefault();outOpen()};
+$('navOut').onclick=e=>{e.preventDefault();outOpen()};
+$('outNo').onclick=outClose;$('outDlg').addEventListener('click',e=>{if(e.target.id==='outDlg')outClose()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('outDlg').hidden)outClose()});
+$('outYes').onclick=()=>{outClose();logout('로그아웃했어요')};$('syncNow').onclick=pull;
 $('gLogin').addEventListener('submit',async e=>{e.preventDefault();gMsg('확인하는 중…',true);
   try{const d=await call('/auth/login',{method:'POST',body:JSON.stringify({id:$('gId').value.trim(),pw:$('gPw').value})});
     if(auth===null||auth.id!==d.id){try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-t')}catch(er){}pulling=true;loans=[];pulling=false}
